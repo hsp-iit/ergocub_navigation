@@ -4,7 +4,7 @@
 <robot name="ergoCubSN001" xmlns:xi="http://www.w3.org/2001/XInclude">
    <devices>
 
-       <device xmlns:xi="http://www.w3.org/2001/XInclude"  name="depth_nwc_yarp" type="RGBDSensorClient">
+       <device xmlns:xi="http://www.w3.org/2001/XInclude"  name="depth_nwc_yarp" type="RGBDSensor_nwc_yarp">
  
            <param name="remoteImagePort">/depthCamera/rgbImage:o</param>
            <param name="remoteDepthPort">/depthCamera/depthImage:o</param>
@@ -13,7 +13,7 @@
            <param name="localDepthPort">/camera/depth/image_depth:i</param>
            <param name="localRpcPort">/camera/depth/rpc</param>
            <param name="ImageCarrier">mjpeg</param>
-           <param name="DepthCarrier">fast_tcp+send.portmonitor+file.depthimage_compression_zlib+recv.portmonitor+file.depthimage_compression_zlib+type.dll</param>
+           <param name="DepthCarrier">fast_tcp+send.portmonitor+file.depthimage_compression_zlib+type.dll+recv.portmonitor+file.depthimage_compression_zlib+type.dll</param>
        </device>
 
        <device xmlns:xi="http://www.w3.org/2001/XInclude"  name="pc_nws_ros" type="rgbdToPointCloudSensor_nws_ros2">
@@ -36,7 +36,7 @@
            <param name="color_topic_name">/camera/rgbd/img</param>
            <param name="depth_frame_id">realsense_rgb_frame</param>
            <param name="color_frame_id">realsense_rgb_frame</param> 
-           <param name="forceInfoSync">false</param>
+           <param name="force_info_synch">0</param>
            <action phase="startup" level="5" type="attach">
                <paramlist name="networks">
                    <elem name="the_device"> depth_nwc_yarp </elem>
@@ -45,7 +45,7 @@
            <action phase="shutdown" level="5" type="detach" />
        </device>
        
-       <device xmlns:xi="http://www.w3.org/2001/XInclude" name="RGBDWrapperyarp_repeater" type="rgbdSensor_nws_yarp">
+       <device xmlns:xi="http://www.w3.org/2001/XInclude" name="RGBDWrapperyarp_repeater" type="RGBDSensor_nws_yarp">
 		<param name="period"> 0.1 </param>
 		<param name="name">    /ergoCubSN000/realsense_repeater </param>
 		<action phase="startup" level="5" type="attach">

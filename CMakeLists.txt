@@ -22,7 +22,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(laser_geometry REQUIRED)
 find_package(pcl_conversions REQUIRED)
-find_package(YARP COMPONENTS os sig dev REQUIRED)
+find_package(YARP COMPONENTS os sig REQUIRED)
 find_package(PCL 1.2 REQUIRED)
 find_package(pcl_ros REQUIRED)
 
@@ -52,13 +52,17 @@ ament_python_install_package(${PROJECT_NAME})
 
 include_directories(include)
 
+# YARP is linked through its imported targets: passing "YARP" to ament_target_dependencies
+# reads YARP_INCLUDE_DIRS, which YARP 4 deprecates. YARP_init initializes the network.
+set(YARP_TARGETS YARP::YARP_init YARP::YARP_os YARP::YARP_sig)
+
 add_executable(planner_trigger_server src/navigation/walking_planning/planner_trigger_server.cpp)
 ament_target_dependencies(planner_trigger_server
-  "YARP"
   "rclcpp"
   "std_srvs"
   "rclcpp_action"
 )
+target_link_libraries(planner_trigger_server ${YARP_TARGETS})
 
 add_executable(scan_filter src/perception/laser_scan_filter/scan_filter.cpp)
 ament_target_dependencies(scan_filter
@@ -80,7 +84,6 @@ add_executable(footsteps_viewer src/visualization/footsteps_viewer/main.cpp
                                 src/visualization/footsteps_viewer/footsteps_viewer_yarp.cpp
                                 src/visualization/footsteps_viewer/footsteps_viewer_ros.cpp)
 ament_target_dependencies(footsteps_viewer
-  "YARP"
   "rclcpp"
   "nav_msgs"
   "tf2_ros"
@@ -90,6 +93,7 @@ ament_target_dependencies(footsteps_viewer
   "nav_2d_msgs"
   "visualization_msgs"
 )
+target_link_libraries(footsteps_viewer ${YARP_TARGETS})
 
 #add_executable(base_projector src/visualization/base_projector/base_projector.cpp)
 #ament_target_dependencies(base_projector
@@ -103,7 +107,6 @@ ament_target_dependencies(footsteps_viewer
 
 add_executable(odom_node src/odom/odom_node.cpp)
 ament_target_dependencies(odom_node
-  "YARP"
   "rclcpp"
   "rclcpp_lifecycle"
   "tf2_ros"
@@ -113,6 +116,7 @@ ament_target_dependencies(odom_node
   "nav_msgs"
   "tf2_geometry_msgs"
 )
+target_link_libraries(odom_node ${YARP_TARGETS})
 
 add_executable(pointcloud_filter src/perception/pointcloud_filter/pointcloud_filter.cpp)
 ament_target_dependencies(pointcloud_filter
@@ -131,7 +135,6 @@ target_link_libraries(pointcloud_filter ${PCL_LIBRARIES})
 
 add_executable(path_converter src/navigation/walking_planning/path_converter.cpp)
 ament_target_dependencies(path_converter
-  "YARP"
   "rclcpp"
   "nav_msgs"
   "tf2_ros"
@@ -140,11 +143,11 @@ ament_target_dependencies(path_converter
   "nav2_util"
   "rclcpp_lifecycle"
 )
+target_link_libraries(path_converter ${YARP_TARGETS})
 
 add_executable(head_orientation_controller
     src/navigation/head_orientation_controller/head_orientation_controller.cpp)
 ament_target_dependencies(head_orientation_controller
-  "YARP"
   "rclcpp"
   "rclcpp_lifecycle"
   "action_msgs"
@@ -155,12 +158,12 @@ ament_target_dependencies(head_orientation_controller
   "tf2_geometry_msgs"
   "geometry_msgs"
 )
+target_link_libraries(head_orientation_controller ${YARP_TARGETS})
 
 add_executable(human_pose_goal_generator src/navigation/human_pose_goal_generator/main.cpp
                                         src/navigation/human_pose_goal_generator/goal_generator.cpp
                                         src/navigation/human_pose_goal_generator/yarp_communication_wrapper.cpp)
 ament_target_dependencies(human_pose_goal_generator
-  "YARP"
   "rclcpp"
   "rclcpp_lifecycle"
   "nav_msgs"
@@ -173,6 +176,7 @@ ament_target_dependencies(human_pose_goal_generator
   "nav2_costmap_2d"
   "rclcpp_action"
 )
+target_link_libraries(human_pose_goal_generator ${YARP_TARGETS})
 
 add_executable(plane_detector src/perception/plane_detector/plane_detector.cpp)
 ament_target_dependencies(plane_detector
