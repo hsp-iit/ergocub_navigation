@@ -1,11 +1,10 @@
 <application>
-    <name>HSP Navigation</name>
+    <name>ergoCub Navigation</name>
     <dependencies>
     </dependencies>
     <module>
         <name>yarprobotinterface</name>
-        <parameters>--config ergocub_wbd_ros2.xml</parameters>
-        <workdir>/usr/local/src/robot/robotology-superbuild/src/robots-configuration/ergoCubSN001</workdir>
+        <parameters>--config /usr/local/src/robot/robotology-superbuild/src/robots-configuration/ergoCubSN001/ergocub.xml --enable_tags "(enable_ros2)"</parameters>
         <node>ergocub-torso</node>
     </module>
     <module>
@@ -14,81 +13,80 @@
         <node>ergocub-head</node>
     </module>
     <module>
-        <name>yarprobotinterface</name>
-        <parameters>--config /usr/local/src/robot/hsp/ros2_workspace/src/ergocub_navigation/config/yarp/lidar_compressed_ros2.xml</parameters>
-        <workdir>/usr/local/src/robot/hsp/ros2_workspace/src/ergocub_navigation/config/yarp</workdir>
-        <node>ergocub001-lap</node>
-    </module>
-    <module>
-        <name>yarprobotinterface</name>
-        <parameters>--config /usr/local/src/robot/hsp/ros2_workspace/src/ergocub_navigation/config/yarp/depth_compressed_ros2.xml</parameters>
-        <workdir>/usr/local/src/robot/hsp/ros2_workspace/src/ergocub_navigation/config/yarp</workdir>
-        <node>ergocub001-lap</node>
-    </module>
-    <module>
-        <name>yarprobotinterface</name>
-        <parameters>--config /usr/local/src/robot/hsp/ros2_workspace/src/ergocub_navigation/config/yarp/head_imu_ros2.xml</parameters>
-        <node>ergocub001-lap</node>
-    </module>
-    
-    
-    <module>
-        <name>WalkingModule</name>
-        <parameters>--from dcm_walking_iFeel_joint_retargeting_strict.ini </parameters>
-        <node>ergocub-torso</node>
-    </module>
-    <module>
-        <name>ntpdate</name>
-        <parameters> -b 10.0.2.1 </parameters>
-        <node> ergocub001-lap </node>
-    </module>
-    <module>
-        <name>WalkingModule</name>
-        <parameters>--from dcm_walking_iFeel_joint_retargeting.ini </parameters>
-        <node>ergocub-torso</node>
-    </module>
-
-    <module>
-        <name> yarp </name>
-        <parameters> merge --input /wholeBodyDynamics/right_foot_rear/cartesianEndEffectorWrench:o /wholeBodyDynamics/left_foot_rear/cartesianEndEffectorWrench:o --output /feetWrenches </parameters>
-        <node> ergocub001-lap </node>
-    </module>
-    <module>
-        <name> yarp </name>
-        <parameters> connect /bimanualUpperRefs /walking-coordinator/humanState:i </parameters>
-        <node> ergocub001-lap </node>
-    </module>
-
-    <module>
-        <name> ros2 </name>
-        <parameters> run ergocub_navigation planner_trigger_server </parameters>
-        <node> ros2-lap </node>
-    </module>
-    <module>
-        <name>ros2</name>
-        <parameters> launch ergocub_navigation launch_all.launch.py </parameters>
-        <node> ros2-lap </node>
-    </module>
-    <module>
-        <name>ros2</name>
-        <parameters> launch ergocub_navigation footprints_viewer.launch.py </parameters>
-        <node> ros2-lap </node>
-    </module>
-    <module>
-        <name>ros2</name>
-        <parameters> launch ergocub_navigation path_converter_v2.launch.py </parameters>
-        <node> ros2-lap </node>
-    </module>
-    <module>
-        <name>ros2</name>
-        <parameters> launch ergocub_navigation human_pose_goal_generator.launch.py </parameters>
-        <node> ros2-lap </node>
-    </module>
-
-    <module>
         <name>yarpmotorgui</name>
         <parameters>--from custom_positions.ini</parameters>
         <node>ergocub001-lap</node>
     </module>
+    <module>
+        <name>yarprobotinterface</name>
+        <parameters>--config /home/ecub_docker/ros2_workspace/src/ergocub_navigation/config/yarp/lidar_compressed_ros2.xml</parameters>
+        <node>nav-container</node>
+    </module>
+    <module>
+        <name>yarprobotinterface</name>
+        <parameters>--config /home/ecub_docker/ros2_workspace/src/ergocub_navigation/config/yarp/depth_compressed_ros2.xml</parameters>
+        <node>nav-container</node>
+    </module>
+    <module>
+        <name>yarprobotinterface</name>
+        <parameters>--config /home/ecub_docker/ros2_workspace/src/ergocub_navigation/config/yarp/head_imu_ros2.xml</parameters>
+        <node>nav-container</node>
+    </module>
+    
+    <module>
+        <tag>wbd_calib_all_300</tag>
+        <name>/usr/local/src/robot/hsp/metaCub/scripts/wbd_calib.sh</name>
+        <parameters>300</parameters>
+        <node>ergocub001-lap</node>
+    </module>
+    
+    <module>
+        <name>WalkingModule</name>
+        <parameters>--from /usr/local/src/robot/robotology-superbuild/src/walking-controllers/src/WalkingModule/app/robots/ergoCubSN001/dcm_walking_iFeel_joint_retargeting_navigation_strict.ini </parameters>
+        <node>ergocub-torso</node>
+    </module>
+    <!-- To drive the walking with the joystick, use dcm_walking_iFeel_joint_retargeting_navigation_joy.ini
+         (same folder) in place of dcm_walking_iFeel_joint_retargeting_navigation_strict.ini in the module above.
+         A whole commented-out module cannot be kept here: XML comments cannot contain a double hyphen. -->
+    <module>
+        <tag>walking_prepareRobot</tag>
+        <name>/usr/local/src/robot/hsp/metaCub/scripts/walking_rpc.sh</name>
+        <parameters>prepareRobot</parameters>
+        <node>ergocub001-lap</node>
+    </module>
+    <module>
+        <tag>walking_startWalking</tag>
+        <name>/usr/local/src/robot/hsp/metaCub/scripts/walking_rpc.sh</name>
+        <parameters>startWalking</parameters>
+        <node>ergocub001-lap</node>
+    </module>
+    <module>
+        <tag>walking_stopWalking</tag>
+        <name>/usr/local/src/robot/hsp/metaCub/scripts/walking_rpc.sh</name>
+        <parameters>stopWalking</parameters>
+        <node>ergocub001-lap</node>
+    </module>
+    
+    <module>
+        <name>/home/ecub_docker/ros2_workspace/src/ergocub_navigation/config/yarp/yarpmanager/ros2_launch.sh</name>
+        <parameters>ergocub_navigation launch_all.launch.py</parameters>
+        <node> nav-container </node>
+    </module>
+    <module>
+        <name>/home/ecub_docker/ros2_workspace/src/ergocub_navigation/config/yarp/yarpmanager/ros2_launch.sh</name>
+        <parameters>ergocub_navigation footprints_viewer.launch.py</parameters>
+        <node> nav-container </node>
+    </module>
+    <module>
+        <name>/home/ecub_docker/ros2_workspace/src/ergocub_navigation/config/yarp/yarpmanager/ros2_launch.sh</name>
+        <parameters>ergocub_navigation path_converter.launch.py</parameters>
+        <node> nav-container </node>
+    </module>
+    
+    <connection>
+        <from>/mc-ergocub-cartesian-bimanual/retargeting:o</from>
+        <to>/walking-coordinator/humanState:i</to>
+        <protocol>tcp</protocol>
+    </connection>
 
 </application>

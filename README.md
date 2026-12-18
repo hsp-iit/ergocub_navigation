@@ -8,18 +8,42 @@ Run the following commands on the robot laptop unless explicitly stated otherwis
 
 Ensure ROS2 is properly set up and all PC clocks are synchronized (`ntpdate -b <IP_TO_NTP_SERVER>`; on ergoCub robots this is `10.0.2.1`).
 
-The ROS2 setup must use `cyclone_dds` as the DDS middleware. Configure each PC with the `cyclonedds.xml` file in this repo, with the proper IPs set ([guide](https://cyclonedds.io/docs/cyclonedds/latest/config/index.html)).
+The ROS2 setup must use `cyclone_dds` as the DDS middleware (`RMW_IMPLEMENTATION=rmw_cyclonedds_cpp`). Configure each PC with a `cyclonedds.xml` with the proper IPs set ([guide](https://cyclonedds.io/docs/cyclonedds/latest/config/index.html)): the per-robot files are in [`docker/robot/config/`](docker/robot/config), with a generic one for laptops (`docker/robot/config/cyclonedds.xml`).
 
-## Install on ergoCub Laptop
+## Docker
 
-0. Install ROS2 following [this guide](https://docs.ros.org/en/iron/Installation/Ubuntu-Install-Debs.html)
-1. Install Nav2 following [this guide](https://docs.nav2.org/development_guides/build_docs/index.html)
-2. Create your workspace under `$ROBOT_CODE/hsp/ros2_workspace/src`
-3. Clone this repo and its dependencies into `/src`:
+The recommended way to run the stack is one of the two Docker images in [`docker/`](docker). Both are Ubuntu 24.04 + ROS 2 Jazzy:
+
+| Image | Folder | Use | `ergocub_navigation` in the image |
+| --- | --- | --- | --- |
+| `hsp/ergocub_nav_base:ergocubSN001_jazzy` | [`docker/robot`](docker/robot/README.md) | real robot (ergoCubSN001), or a laptop connected to it | cloned from GitHub (`main`) |
+| `ergocub_navigation_sim:jazzy` | [`docker/sim`](docker/sim/README.md) | gz-sim simulation | copied from your local checkout |
+
+```bash
+# Robot
+export YARP_ROBOT_NAME=ergoCubSN001
+docker/robot/build_docker.sh
+docker/robot/run.sh            # or docker/robot/run_laptop.sh off-robot
+
+# Simulation
+docker/sim/build_docker.sh "User Name" "User Git Email"
+docker/sim/run.sh
+```
+
+The robotology-superbuild in the robot image is pinned to the version running on the robot: see the [robot image README](docker/robot/README.md#superbuild-version) before updating it. The CI workflow builds the simulation image and runs the launch file tests in it.
+
+## Install on ergoCub Laptop (without Docker)
+
+0. Install ROS 2 Jazzy following [this guide](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html), plus CycloneDDS: `sudo apt install ros-jazzy-rmw-cyclonedds-cpp`
+1. Install Nav2 and the other ROS dependencies: `sudo apt install ros-jazzy-navigation2 ros-jazzy-nav2-bringup ros-jazzy-perception ros-jazzy-slam-toolbox`
+2. Install YARP (required at build time), through the [robotology-superbuild](https://github.com/robotology/robotology-superbuild), at the same version as the robot (see [Superbuild version](docker/robot/README.md#superbuild-version))
+3. Create your workspace under `$ROBOT_CODE/hsp/ros2_workspace/src`
+4. Clone this repo and its dependencies into `src/`:
    - `git clone https://github.com/hsp-iit/ergocub_navigation`
-   - `https://github.com/hsp-iit/bt_nav2_ergocub`
-   - `https://github.com/ros-perception/pointcloud_to_laserscan` (branch `humble`)
-4. From the `ros2_workspace` folder: `colcon build --symlink-install`
+   - `git clone -b jazzy https://github.com/hsp-iit/bt_nav2_ergocub`
+   - `git clone -b jazzy https://github.com/hsp-iit/theta_star_oriented` (planner plugin used by the Nav2 params)
+   - `git clone -b jazzy https://github.com/ros-perception/pointcloud_to_laserscan`
+5. From the `ros2_workspace` folder: `colcon build --symlink-install`
 
 
 ## Launching
@@ -168,7 +192,7 @@ Orientation filter for the head IMU, remapping `imu/data_raw` → `head_imu` and
 | `point_cloud_xyz.launch.py` | depth\_image\_proc container (not started by bringup) | — |
 
 
-## How to Run on ergoCubSN000
+## How to Run on ergoCubSN001
 
 ### 1 — Start the robot
 
@@ -224,7 +248,7 @@ Lower the robot to the ground, then:
 
 SSH to the robot head: `ssh -X ergocub-head`. Run `yarprobotinterface --config sensors.xml` in the head `robot_configuration` folder.
 
-On the **laptop**, from `$ROBOT_CODE/ros2_ws/src/ergocub_navigation/config/yarp`, launch each in a separate terminal:
+On the **laptop**, from `config/yarp` of this package (`$ROBOT_CODE/hsp/ros2_workspace/src/ergocub_navigation/config/yarp`, or `~/ros2_workspace/src/ergocub_navigation/config/yarp` inside the [robot image](docker/robot/README.md)), launch each in a separate terminal:
 
 ```bash
 yarprobotinterface --config depth_compressed_ros2.xml
@@ -233,6 +257,8 @@ yarprobotinterface --config lidar_compressed_ros2.xml
 ```
 
 ### 7 — Launch the ROS2 navigation stack
+
+On the laptop, or inside the [robot image](docker/robot/README.md) started with `docker/robot/run.sh`:
 
 ```bash
 # Full stack (setup + AMCL + Nav2 + plane detector + keepout filters)
@@ -252,8 +278,47 @@ ros2 launch ergocub_navigation footprints_viewer.launch.py
 > inside the package. `setup_robot/path_converter.launch.py` does not resolve;
 > `path_converter.launch.py` does.
 
+## yarpmanager applications
+
+Steps 2–7 above can also be run from `yarpmanager` with the applications in
+[`config/yarp/yarpmanager/`](config/yarp/yarpmanager). Open them in yarpmanager (File → Open File).
+
+| Application | File | Starts |
+| --- | --- | --- |
+| ergoCub Navigation | `Navigation.xml` | real robot (ergoCubSN001): robot interface, head sensors, FT calibration, walking controller and its `prepareRobot`/`startWalking`/`stopWalking` commands, the laptop sensor bridges, `launch_all.launch.py`, `path_converter.launch.py` and `footprints_viewer.launch.py` |
+| ergoCub navigation sim | `ergoCub_navigation_sim.xml` | simulation: the three sensor bridges in `config/yarp/simulation/` |
+
+The modules run on these `yarprun` nodes:
+
+| Node | Where | Started by |
+| --- | --- | --- |
+| `ergocub-torso`, `ergocub-head` | robot torso and head | the robot setup |
+| `ergocub001-lap` | robot laptop, outside the container | the robot setup; the calibration and walking commands are scripts of the `metaCub` repo in `/usr/local/src/robot/hsp/metaCub/scripts` |
+| `nav-container` | [robot image](docker/robot/README.md) | `docker/robot/run.sh`, in its terminator window |
+| `dockersim` | [simulation image](docker/sim/README.md) | you, inside the container: `yarprun --server /dockersim --log` |
+
+The paths of the modules on `nav-container` and `dockersim` are the ones inside the images
+(`/home/ecub_docker/ros2_workspace/src/ergocub_navigation/...`).
+
+**Stopping the ROS 2 modules.** yarpmanager's *Stop* sends SIGTERM, but `ros2 launch`
+stops its nodes only on SIGINT (Ctrl-C): on SIGTERM it exits and leaves them running
+([ros2/launch#666](https://github.com/ros2/launch/issues/666)). The ROS 2 modules therefore run
+through [`ros2_launch.sh`](config/yarp/yarpmanager/ros2_launch.sh), which takes the arguments
+of `ros2 launch` (`<package> <launch file> [args...]`), turns SIGTERM into a SIGINT to the
+launch and all its nodes, and exits only once they have stopped. Use it in place of
+`ros2 launch` in any new application. Always stop these modules with *Stop*: *Kill* sends
+SIGKILL, which cannot be forwarded, and leaves the nodes running.
+
 ## Simulation (gz-sim)
-Inside the docker container do:
+
+Build and start the [simulation image](docker/sim/README.md) (it contains your local checkout of this repo):
+
+```bash
+docker/sim/build_docker.sh "User Name" "User Git Email"
+docker/sim/run.sh
+```
+
+Then, inside the container:
 
 ```bash
 yarpserver --write
@@ -275,6 +340,10 @@ ros2 launch ergocub_navigation bringup.launch.py world:=sim
 ```
 
 Map and params for simulation are in `config/param/simulation/` and `config/maps/`.
+
+To start the sensor bridges from yarpmanager instead, run `yarprun --server /dockersim --log`
+in the container and open `ergoCub_navigation_sim.xml` (see
+[yarpmanager applications](#yarpmanager-applications)).
 
 ## Bringup
 
@@ -352,6 +421,13 @@ launch/
 ergocub_navigation/
   launch_utils.py            pkg_share(), include(), lifecycle_bringup(),
                              SCAN_PROJECTORS -- shared by all launch files
+config/
+  param/  maps/  behavior_trees/  rviz/
+  yarp/                      YARP -> ROS 2 sensor bridges (simulation/ for gz-sim)
+  yarp/yarpmanager/          yarpmanager applications and ros2_launch.sh
+docker/
+  robot/                     image for the real robot (ergoCubSN001)
+  sim/                       image for the gz-sim simulation
 ```
 
 `ergocub_navigation/launch_utils.py` is installed to site-packages via

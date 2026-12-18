@@ -13,7 +13,7 @@
          <Peers>
             <Peer address="10.0.2.4"/>
             <Peer address="10.0.2.2"/>
-            <Peer address="10.0.2.3"/>
+            <Peer address="10.0.2.123"/>
          </Peers>
       </Discovery>
    </Domain>

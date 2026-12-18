@@ -48,7 +48,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: ./docker/Dockerfile_jazzy
+          file: ./docker/sim/Dockerfile_jazzy
           push: false  # set to true to push image
           load: true   # make the image available to the test step
           tags: |

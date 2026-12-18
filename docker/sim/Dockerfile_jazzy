@@ -198,7 +198,7 @@ RUN git clone https://github.com/robotology/gz-sim-yarp-plugins &&\
     /bin/bash -c "source /opt/ros/jazzy/setup.bash; cmake .. -DBUILD_gz-sim-yarp-worldinterface-system=ON && make -j8"
 
 # Bashrc setup
-COPY --chown=ecub_docker:ecub_docker docker/bashrc-additions.sh /tmp/bashrc-additions.sh
+COPY --chown=ecub_docker:ecub_docker docker/sim/bashrc-additions.sh /tmp/bashrc-additions.sh
 RUN cat /tmp/bashrc-additions.sh >> ~/.bashrc && rm /tmp/bashrc-additions.sh
 
 
@@ -220,18 +220,18 @@ RUN mkdir -p /home/$USERNAME/ros2_workspace/src && cd /home/$USERNAME/ros2_works
     cd src && \
     git clone -b jazzy https://github.com/hsp-iit/bt_nav2_ergocub.git && \
     git clone -b jazzy https://github.com/ros-perception/pointcloud_to_laserscan && \
-    git clone -b jazzy https://github.com/SimoneMic/theta_star_oriented && \
+    git clone -b jazzy https://github.com/hsp-iit/theta_star_oriented && \
     cd .. && source /opt/ros/$ROS_DISTRO/setup.bash && colcon build --symlink-install --cmake-args -DCMAKE_CXX_FLAGS=-w
 ENV AMENT_PREFIX_PATH=$AMENT_PREFIX_PATH:/opt/ros/jazzy
 
 # Adding custom worlds to gazebo
-COPY docker/worlds /usr/share/gazebo-11/worlds
+COPY docker/sim/worlds /usr/share/gazebo-11/worlds
 # XORG setup
-COPY docker/xorg.conf /etc/X11/xorg.conf
+COPY docker/sim/xorg.conf /etc/X11/xorg.conf
 
 # Update walking-comtrollers in robotology superbuild to work in navigation
-RUN cd robotology-superbuild/src/walking-controllers && git remote add SimoneMic https://github.com/SimoneMic/walking-controllers && \
-    git fetch SimoneMic && \
+RUN cd robotology-superbuild/src/walking-controllers && git remote add walking_nav https://github.com/hsp-iit/walking-controllers && \
+    git fetch walking_nav && \
     git switch nav_integration && \
     cd ../../build/src/walking-controllers && make install -j8 && cd .
 

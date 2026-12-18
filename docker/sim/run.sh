@@ -1,5 +1,5 @@
 #!/bin/bash
-NAME=ergocub_navigation
+NAME=ergocub_navigation_sim
 TAG=jazzy
 
 sudo xhost +
