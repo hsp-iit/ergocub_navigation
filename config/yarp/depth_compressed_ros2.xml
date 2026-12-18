@@ -47,7 +47,7 @@
        
        <device xmlns:xi="http://www.w3.org/2001/XInclude" name="RGBDWrapperyarp_repeater" type="RGBDSensor_nws_yarp">
 		<param name="period"> 0.1 </param>
-		<param name="name">    /ergoCubSN000/realsense_repeater </param>
+		<param name="name">    /ergoCubSN001/realsense_repeater </param>
 		<action phase="startup" level="5" type="attach">
 			<paramlist name="networks">
 				<elem name="subdevicergbd"> depth_nwc_yarp </elem> 

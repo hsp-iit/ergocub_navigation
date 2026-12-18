@@ -2,7 +2,7 @@
 NAME=hsp/ergocub_nav_base
 TAG=ergocubSN001_jazzy
 
-# Config paths are relative to this repository
+# Config paths are relative to this folder (docker/robot), so it can be launched from any directory
 cd "$(dirname "$0")"
 
 sudo xhost +
